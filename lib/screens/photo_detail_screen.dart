@@ -16,23 +16,24 @@ class PhotoDetailScreen extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            SizedBox(
-              width: double.infinity,
+            AspectRatio(
+              aspectRatio: 1.0, // Matches 600x600 so text never shifts
               child: Image.network(
                 photo.url,
+                width: double.infinity,
                 fit: BoxFit.cover,
+                frameBuilder: (context, child, frame, wasSynchronouslyLoaded) {
+                  if (wasSynchronouslyLoaded || frame != null) {
+                    return child;
+                  }
+                  return const _PhotoPlaceholder(isLoading: true);
+                },
                 loadingBuilder: (context, child, progress) {
                   if (progress == null) return child;
-                  return const SizedBox(
-                    height: 260,
-                    child: Center(child: CircularProgressIndicator()),
-                  );
+                  return const _PhotoPlaceholder(isLoading: true);
                 },
                 errorBuilder: (context, error, stackTrace) {
-                  return const SizedBox(
-                    height: 260,
-                    child: Center(child: Icon(Icons.broken_image_outlined, size: 48)),
-                  );
+                  return const _PhotoPlaceholder(isLoading: false);
                 },
               ),
             ),
@@ -47,6 +48,46 @@ class PhotoDetailScreen extends StatelessWidget {
                 ],
               ),
             ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _PhotoPlaceholder extends StatelessWidget {
+  const _PhotoPlaceholder({required this.isLoading});
+
+  final bool isLoading;
+
+  @override
+  Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
+
+    return ColoredBox(
+      color: colorScheme.surfaceContainerHighest,
+      child: Center(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(
+              isLoading ? Icons.image_outlined : Icons.broken_image_outlined,
+              size: 56,
+              color: colorScheme.onSurfaceVariant,
+            ),
+            const SizedBox(height: 10),
+            Text(
+              isLoading ? 'Loading image...' : 'No image available',
+              style: Theme.of(context).textTheme.bodyMedium,
+            ),
+            if (isLoading) ...[
+              const SizedBox(height: 12),
+              const SizedBox(
+                width: 22,
+                height: 22,
+                child: CircularProgressIndicator(strokeWidth: 2),
+              ),
+            ],
           ],
         ),
       ),
